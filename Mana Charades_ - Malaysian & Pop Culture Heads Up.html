@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#312e81">
+    <title>Mana Charades? — Malaysian & Pop Culture Heads Up</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+    <!-- Google Fonts: Fredoka & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .card-gradient-1 { background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); }
+        .card-gradient-2 { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+        .card-gradient-3 { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+        .card-gradient-4 { background: linear-gradient(135deg, #ec4899 0%, #be185d 100%); }
+        .card-gradient-5 { background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); }
+        .card-gradient-6 { background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); }
+
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            70% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.25s ease-out forwards;
+        }
+        /* Hide scrollbars cleanly in game mode */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-950 via-slate-900 to-purple-950 text-white min-h-screen flex flex-col">
+
+    <!-- ==================== HOME / DECK SELECTION SCREEN ==================== -->
+    <div id="screen-home" class="flex-1 flex flex-col max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">
+        <!-- Header -->
+        <header class="text-center mb-6">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase tracking-wider mb-3">
+                <span>🇲🇾</span> Malaysian Edition &bull; Landscape
+            </div>
+            <h1 class="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white drop-shadow-lg">
+                Mana <span class="text-amber-400">Charades?</span>
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base mt-2 max-w-md mx-auto">
+                Hold on your forehead sideways, tilt <strong>DOWN</strong> for Correct, <strong>UP</strong> to Pass!
+            </p>
+        </header>
+
+        <!-- Controls Bar: Timer, Sound, How to Play, Install -->
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-6">
+            <!-- Timer Picker -->
+            <div class="flex items-center bg-slate-900/60 border border-white/10 rounded-xl p-1">
+                <button data-time="45" class="timer-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">45s</button>
+                <button data-time="60" class="timer-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow transition">60s</button>
+                <button data-time="90" class="timer-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">90s</button>
+            </div>
+
+            <!-- Sound Toggle -->
+            <button id="btn-sound" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/60 border border-white/10 hover:bg-white/10 text-xs font-bold text-white transition">
+                <span id="sound-icon">🔊</span> <span id="sound-label">Sound On</span>
+            </button>
+
+            <!-- How to Play -->
+            <button id="btn-howto" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/60 border border-white/10 hover:bg-white/10 text-xs font-bold text-amber-300 transition">
+                <span>❓</span> How to Play
+            </button>
+
+            <!-- Install / Fix Tilt -->
+            <button id="btn-install-info" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-xs font-bold text-white transition shadow">
+                <span>📲</span> Get as App / Fix Tilt
+            </button>
+        </div>
+
+        <!-- Deck Grid -->
+        <div id="deck-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 flex-1">
+            <!-- Populated by JS -->
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center text-white/40 text-xs mt-8">
+            Made for Malaysia &bull; Tilt down for Correct, up to Pass (or tap the buttons)
+        </div>
+    </div>
+
+    <!-- ==================== COUNTDOWN SCREEN ==================== -->
+    <div id="screen-countdown" class="hidden fixed inset-0 z-40 bg-indigo-950 flex flex-col items-center justify-center p-6 text-center">
+        <div id="countdown-deck-name" class="text-amber-300 font-bold uppercase tracking-widest text-sm sm:text-base mb-4"></div>
+        <div class="text-white/80 text-lg sm:text-xl mb-2">Put the phone on your forehead sideways!</div>
+        <div id="countdown-number" class="font-display text-8xl sm:text-9xl font-bold text-white drop-shadow-2xl animate-pop">3</div>
+        <div class="mt-8 flex items-center gap-6 text-sm text-white/70">
+            <span class="flex items-center gap-1.5"><span class="px-2 py-1 rounded bg-emerald-500/30 text-emerald-300 font-bold">↓ Tilt Down</span> Correct</span>
+            <span class="flex items-center gap-1.5"><span class="px-2 py-1 rounded bg-rose-500/30 text-rose-300 font-bold">↑ Tilt Up</span> Pass</span>
+        </div>
+    </div>
+
+    <!-- ==================== GAMEPLAY SCREEN (LANDSCAPE OPTIMIZED) ==================== -->
+    <div id="screen-game" class="hidden fixed inset-0 z-30 bg-gradient-to-br from-blue-600 via-indigo-700 to-purple-800 flex flex-col justify-between p-4 sm:p-6 transition-colors duration-200">
+        <!-- Top Bar -->
+        <div class="flex items-center justify-between gap-2 z-10">
+            <button id="btn-quit" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-black/25 hover:bg-black/40 text-xs sm:text-sm font-bold text-white/90 transition">
+                ✕ Exit
+            </button>
+
+            <!-- Timer Pill -->
+            <div id="timer-pill" class="px-5 py-1.5 sm:px-6 sm:py-2 rounded-full bg-black/30 border border-white/20 font-display text-2xl sm:text-3xl font-bold text-white shadow-lg">
+                60
+            </div>
+
+            <!-- Live Sensor Status + Score -->
+            <div class="flex items-center gap-2">
+                <div id="sensor-badge" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/25 text-xs font-semibold text-white/80">
+                    <span id="sensor-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="sensor-text">Tap / Keys</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-emerald-500/30 border border-emerald-400/40 text-xs sm:text-sm font-bold text-emerald-200">
+                    Score: <span id="live-score">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Word Display -->
+        <div id="word-container" class="flex-1 flex flex-col items-center justify-center text-center px-4">
+            <div id="game-category-tag" class="text-white/70 uppercase tracking-widest text-xs sm:text-sm font-bold mb-2"></div>
+            <div id="current-word" class="font-display text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold text-white drop-shadow-2xl leading-tight max-w-4xl break-words">
+                READY?
+            </div>
+            <div id="action-feedback" class="hidden font-display text-5xl sm:text-7xl font-bold tracking-wider uppercase drop-shadow-2xl animate-pop">
+                CORRECT!
+            </div>
+        </div>
+
+        <!-- Bottom Touch Fallback Buttons -->
+        <div class="flex items-center justify-center gap-4 sm:gap-8 z-10 pb-1">
+            <button id="btn-pass" class="flex-1 max-w-xs py-3 sm:py-4 rounded-2xl bg-rose-500/90 hover:bg-rose-500 active:scale-95 text-white font-display text-xl sm:text-2xl font-bold shadow-xl border-b-4 border-rose-700 transition">
+                PASS ↑
+            </button>
+            <button id="btn-correct" class="flex-1 max-w-xs py-3 sm:py-4 rounded-2xl bg-emerald-500/90 hover:bg-emerald-500 active:scale-95 text-white font-display text-xl sm:text-2xl font-bold shadow-xl border-b-4 border-emerald-700 transition">
+                CORRECT ↓
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== RESULTS SCREEN ==================== -->
+    <div id="screen-results" class="hidden fixed inset-0 z-40 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 flex flex-col p-4 sm:p-8 overflow-y-auto">
+        <div class="max-w-xl w-full mx-auto flex flex-col flex-1 justify-center">
+            <div class="text-center mb-6">
+                <div id="results-emoji" class="text-6xl mb-2">🎉</div>
+                <div id="results-deck-label" class="text-amber-300 font-bold uppercase tracking-widest text-xs mb-1"></div>
+                <h2 class="font-display text-4xl sm:text-5xl font-bold text-white">
+                    You got <span id="results-score" class="text-emerald-400">0</span>!
+                </h2>
+            </div>
+
+            <!-- Word Recap List -->
+            <div id="results-list" class="bg-white/5 border border-white/10 rounded-3xl p-4 space-y-2 max-h-[45vh] overflow-y-auto mb-6">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="btn-play-again" class="flex-1 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display text-xl font-bold shadow-lg transition">
+                    Play Again
+                </button>
+                <button id="btn-home" class="flex-1 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-display text-xl font-bold transition">
+                    Choose Deck
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PORTRAIT ROTATE OVERLAY ==================== -->
+    <div id="rotate-overlay" class="hidden fixed inset-0 z-[60] bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+        <div class="text-6xl mb-4 animate-bounce">📱</div>
+        <h3 class="font-display text-2xl sm:text-3xl font-bold text-amber-300 mb-2">Rotate Your Phone!</h3>
+        <p class="text-slate-300 text-sm sm:text-base max-w-xs mb-6">
+            Turn your phone sideways into <strong>landscape mode</strong> to play Heads Up!
+        </p>
+        <button id="btn-dismiss-rotate" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white/80 transition">
+            Play in Portrait Anyway
+        </button>
+    </div>
+
+    <!-- ==================== HOW TO PLAY MODAL ==================== -->
+    <div id="modal-howto" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-white/15 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display text-2xl font-bold text-amber-300">How to Play</h3>
+                <button id="btn-close-howto" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <ol class="space-y-3 text-slate-200 text-sm list-decimal list-inside">
+                <li><strong>Pick a deck</strong> and choose your round time (45s, 60s, or 90s).</li>
+                <li>Turn your phone <strong>sideways (landscape)</strong> and hold it against your forehead so your friends can see the screen.</li>
+                <li>Friends give clues (or act it out!) without saying the word.</li>
+                <li><strong>Correct?</strong> Tilt the phone <strong>DOWN</strong> toward the floor (or tap <em>CORRECT ↓</em> / press Down Arrow).</li>
+                <li><strong>Pass?</strong> Tilt the phone <strong>UP</strong> toward the ceiling (or tap <em>PASS ↑</em> / press Up Arrow).</li>
+            </ol>
+            <button id="btn-got-it" class="w-full mt-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 font-bold text-slate-950 transition">
+                Faham! Let's Play
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== APP / TILT FIX MODAL ==================== -->
+    <div id="modal-install" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-white/15 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display text-2xl font-bold text-emerald-300">Web App & Tilt Fix</h3>
+                <button id="btn-close-install" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="space-y-4 text-slate-200 text-sm">
+                <div class="p-3 rounded-2xl bg-amber-500/15 border border-amber-400/30">
+                    <p class="font-bold text-amber-300 mb-1">Why didn't tilt work?</p>
+                    <p>Browsers block phone motion sensors inside <strong>chat previews / iframes</strong> and on non-HTTPS links. Opening this file as its own webpage fixes it!</p>
+                </div>
+                <div>
+                    <p class="font-bold text-white mb-1">Option 1: Play as a Webpage (Easiest)</p>
+                    <p class="text-slate-300">Host this single <code>mana_charades.html</code> file on <strong>GitHub Pages</strong>, <strong>Netlify Drop</strong>, or <strong>Vercel</strong> (all free & HTTPS), then open it on Chrome or Safari.</p>
+                </div>
+                <div>
+                    <p class="font-bold text-white mb-1">Option 2: Install like an App (No APK needed)</p>
+                    <ul class="list-disc list-inside text-slate-300 space-y-1 mt-1">
+                        <li><strong>iPhone (Safari):</strong> Tap <em>Share</em> → <em>Add to Home Screen</em></li>
+                        <li><strong>Android (Chrome):</strong> Tap <em>⋮ Menu</em> → <em>Add to Home screen</em></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="font-bold text-white mb-1">Option 3: Downloadable Android APK</p>
+                    <p class="text-slate-300">You can wrap this hosted URL into an APK using <strong>PWABuilder</strong>, <strong>Capacitor</strong>, or <strong>Cordova</strong>.</p>
+                </div>
+            </div>
+            <button id="btn-close-install-bottom" class="w-full mt-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white transition">
+                Got it!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DECK DATA ====================
+        const DECKS = [
+            {
+                id: 'rojak',
+                title: 'Rojak Mix (All-In!)',
+                emoji: '🥗',
+                desc: 'The ultimate mashup of Malaysian life & Western pop culture.',
+                gradient: 'card-gradient-1',
+                words: [
+                    'Roti Canai Banjir', 'Taylor Swift', 'Uncle Roger', 'Jam on Federal Highway',
+                    'Barbie & Ken', 'Teh Tarik Kurang Manis', 'Gordon Ramsay', 'Nasi Lemak Bungkus',
+                    'Stranger Things', 'Myvi King of the Road', 'Beyoncé', 'Mamak at 2 AM',
+                    'Spider-Man', 'Durian Musang King', 'Pedro Pascal', 'KLCC Twin Towers',
+                    'Beyblade', 'Touch ’n Go eWallet', 'The Rock', 'Ais Kacang',
+                    'Squid Game', 'Pasar Malam', 'Ariana Grande', 'Batu Caves',
+                    'Avengers: Endgame', 'Kaya Toast', 'Drake', 'GrabCar Driver'
+                ]
+            },
+            {
+                id: 'mamak',
+                title: 'Mamak & Makan',
+                emoji: '🍛',
+                desc: 'From Roti Tissue to Ramly Burger cravings.',
+                gradient: 'card-gradient-2',
+                words: [
+                    'Roti Canai', 'Nasi Lemak', 'Teh Tarik', 'Maggi Goreng', 'Char Kuey Teow',
+                    'Satay Ayam', 'Cendol', 'Milo Dinosaur', 'Ramly Burger', 'Nasi Kandar',
+                    'Asam Laksa', 'Roti Tissue', 'Bak Kut Teh', 'Apam Balik', 'Karipap',
+                    'Hainanese Chicken Rice', 'Sambal Belacan', 'Kopi O Kosong', 'Goreng Pisang',
+                    'Ikan Bakar', 'Murtabak', 'Dim Sum', 'Sirap Bandung', 'Yee Mee Sizzling'
+                ]
+            },
+            {
+                id: 'slang',
+                title: 'Malaysian Slang & Habits',
+                emoji: '🗣️',
+                desc: 'On the way (still in bed), Bossku, and more.',
+                gradient: 'card-gradient-3',
+                words: [
+                    'On The Way (Still Showering)', 'Boss, Kira!', 'Tapau', 'Kiasu', 'Alamak!',
+                    'Shiok!', 'Lepak', 'Yamcha', 'Potong Stim', 'Walao Eh',
+                    'Confirm Plus Chop', 'Geng', 'Sapot Lokal', 'Boleh Bah Kalau Kau',
+                    'Takde Hal', 'Bawang (Gossip)', 'Double Park', 'Flash High Beam',
+                    'Chope Seat with Tissue', 'Rojak Language', 'Kena Saman', 'Cuti-Cuti Malaysia'
+                ]
+            },
+            {
+                id: 'western',
+                title: 'Western Pop Culture',
+                emoji: '🎬',
+                desc: 'Movies, celebrities, memes & hit music.',
+                gradient: 'card-gradient-4',
+                words: [
+                    'Taylor Swift', 'Barbie', 'Oppenheimer', 'Spider-Man', 'Iron Man',
+                    'Harry Potter', 'Stranger Things', 'Friends (TV Show)', 'The Office',
+                    'Beyoncé', 'Drake', 'Ariana Grande', 'Billie Eilish', 'Snoop Dogg',
+                    'Gordon Ramsay', 'The Rock', 'Ryan Reynolds', 'Kim Kardashian',
+                    'Star Wars', 'Jurassic Park', 'Shrek', 'SpongeBob SquarePants',
+                    'Marvel Cinematic Universe', 'Rickroll'
+                ]
+            },
+            {
+                id: 'actitout',
+                title: 'Act It Out (No Words!)',
+                emoji: '🎭',
+                desc: 'Silent charades — pure body language & expressions.',
+                gradient: 'card-gradient-5',
+                words: [
+                    'Pulling Teh Tarik', 'Eating Durian', 'Stuck in KL Traffic Jam',
+                    'Hailing a Waiter (Boss!)', 'Riding a Kapcai', 'Opening a Stubborn Coconut',
+                    'Singing Karaoke', 'Dodging Rain at Pasar Malam', 'Moonwalking like MJ',
+                    'Swinging like Spider-Man', 'Casting a Harry Potter Spell',
+                    'Doing the Salt Bae Sprinkle', 'Flipping Roti Canai', 'Chasing a Cockroach',
+                    'Taking a Selfie in front of KLCC', 'Playing Badminton Smash',
+                    'Driving a Myvi Fast', 'Gordon Ramsay Yelling (Idiot Sandwich)'
+                ]
+            },
+            {
+                id: 'kl',
+                title: 'KL Lifestyle & Celebs',
+                emoji: '🏙️',
+                desc: 'Local icons, spots, and everyday KL struggles.',
+                gradient: 'card-gradient-6',
+                words: [
+                    'KLCC / Petronas Towers', 'Pavilion KL', 'Bukit Bintang', 'Batu Caves',
+                    'Uncle Roger (Nigel Ng)', 'Michelle Yeoh', 'Lee Chong Wei', 'Siti Nurhaliza',
+                    'Namewee', 'Harith Iskander', 'Mid Valley Megamall', 'LRT Delay',
+                    'Smart Tunnel', 'Federal Highway Jam', 'Ikea Cheras Meatballs',
+                    'SS15 Boba Street', 'Genting Highlands', 'Sunway Lagoon', 'ZUS Coffee', 'Mixue'
+                ]
+            }
+        ];
+
+        // ==================== STATE ====================
+        let selectedDuration = 60;
+        let soundEnabled = true;
+        let currentDeck = null;
+        let wordPool = [];
+        let currentWord = '';
+        let roundResults = [];
+        let score = 0;
+        let timeLeft = 60;
+        let timerInterval = null;
+        let isGameActive = false;
+        let tiltCooldown = false;
+
+        // Orientation state
+        let dismissRotateOverlay = false;
+        let orientationListenerActive = false;
+        let sensorHasData = false;
+        let neutralGamma = null;
+        let neutralBeta = null;
+        let requiresNeutralReset = false;
+
+        // ==================== AUDIO (Tone.js) ====================
+        let synth = null;
+        function ensureAudio() {
+            if (!soundEnabled) return;
+            try {
+                if (typeof Tone !== 'undefined') {
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    if (!synth) {
+                        synth = new Tone.Synth().toDestination();
+                    }
+                }
+            } catch (e) {
+                // Fail silently if audio blocked
+            }
+        }
+
+        function playTone(note, duration = '8n') {
+            if (!soundEnabled || !synth) return;
+            try {
+                synth.triggerAttackRelease(note, duration);
+            } catch (e) {}
+        }
+
+        function playCorrectSound() {
+            playTone('C5', '16n');
+            setTimeout(() => playTone('G5', '8n'), 80);
+        }
+
+        function playPassSound() {
+            playTone('E3', '8n');
+        }
+
+        function playTickSound() {
+            playTone('A4', '32n');
+        }
+
+        function playFinishSound() {
+            playTone('C5', '16n');
+            setTimeout(() => playTone('E5', '16n'), 120);
+            setTimeout(() => playTone('G5', '8n'), 240);
+        }
+
+        // ==================== DOM ELEMENTS ====================
+        const screenHome = document.getElementById('screen-home');
+        const screenCountdown = document.getElementById('screen-countdown');
+        const screenGame = document.getElementById('screen-game');
+        const screenResults = document.getElementById('screen-results');
+
+        const deckGrid = document.getElementById('deck-grid');
+        const countdownDeckName = document.getElementById('countdown-deck-name');
+        const countdownNumber = document.getElementById('countdown-number');
+
+        const timerPill = document.getElementById('timer-pill');
+        const liveScoreEl = document.getElementById('live-score');
+        const gameCategoryTag = document.getElementById('game-category-tag');
+        const currentWordEl = document.getElementById('current-word');
+        const actionFeedback = document.getElementById('action-feedback');
+        const sensorDot = document.getElementById('sensor-dot');
+        const sensorText = document.getElementById('sensor-text');
+
+        const resultsScoreEl = document.getElementById('results-score');
+        const resultsDeckLabel = document.getElementById('results-deck-label');
+        const resultsList = document.getElementById('results-list');
+        const resultsEmoji = document.getElementById('results-emoji');
+
+        const modalHowto = document.getElementById('modal-howto');
+        const modalInstall = document.getElementById('modal-install');
+        const rotateOverlay = document.getElementById('rotate-overlay');
+
+        // ==================== RENDER DECKS ====================
+        function renderDecks() {
+            deckGrid.innerHTML = '';
+            DECKS.forEach(deck => {
+                const btn = document.createElement('button');
+                btn.className = `${deck.gradient} rounded-3xl p-5 text-left shadow-xl hover:scale-[1.02] active:scale-95 transition flex flex-col justify-between min-h-[140px] border border-white/20`;
+                btn.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-4xl drop-shadow">${deck.emoji}</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-black/25 text-xs font-bold text-white/90">${deck.words.length} cards</span>
+                    </div>
+                    <div class="mt-3">
+                        <h2 class="font-display text-xl font-bold text-white leading-tight">${deck.title}</h2>
+                        <p class="text-white/85 text-xs mt-1 leading-snug">${deck.desc}</p>
+                    </div>
+                `;
+                btn.addEventListener('click', () => startDeck(deck));
+                deckGrid.appendChild(btn);
+            });
+        }
+
+        // ==================== SCREEN HELPERS ====================
+        function showScreen(screen) {
+            [screenHome, screenCountdown, screenGame, screenResults].forEach(s => s.classList.add('hidden'));
+            screen.classList.remove('hidden');
+        }
+
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // ==================== MOTION / TILT GESTURES ====================
+        function requestOrientationPermission() {
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission()
+                    .then(state => {
+                        if (state === 'granted') {
+                            enableOrientationListener();
+                        }
+                    })
+                    .catch(() => {
+                        // Blocked by iframe or user
+                    });
+            } else {
+                enableOrientationListener();
+            }
+        }
+
+        function enableOrientationListener() {
+            if (orientationListenerActive) return;
+            window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+            orientationListenerActive = true;
+            sensorText.textContent = 'Waiting for tilt...';
+        }
+
+        function handleDeviceOrientation(event) {
+            if (event.gamma === null && event.beta === null) return;
+
+            if (!sensorHasData) {
+                sensorHasData = true;
+                sensorDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                sensorText.textContent = 'Tilt Active';
+            }
+
+            if (!isGameActive || tiltCooldown) return;
+
+            const isLandscape = window.innerWidth > window.innerHeight;
+            const currentVal = isLandscape ? event.gamma : event.beta;
+
+            if (isLandscape) {
+                if (neutralGamma === null) neutralGamma = currentVal;
+                const diff = currentVal - neutralGamma;
+
+                if (requiresNeutralReset) {
+                    if (Math.abs(diff) < 18) requiresNeutralReset = false;
+                    return;
+                }
+
+                if (diff > 35) {
+                    requiresNeutralReset = true;
+                    triggerAction('correct');
+                } else if (diff < -35) {
+                    requiresNeutralReset = true;
+                    triggerAction('pass');
+                }
+            } else {
+                if (neutralBeta === null) neutralBeta = currentVal;
+                const diff = currentVal - neutralBeta;
+
+                if (requiresNeutralReset) {
+                    if (Math.abs(diff) < 18) requiresNeutralReset = false;
+                    return;
+                }
+
+                if (diff < -35) {
+                    requiresNeutralReset = true;
+                    triggerAction('correct');
+                } else if (diff > 35) {
+                    requiresNeutralReset = true;
+                    triggerAction('pass');
+                }
+            }
+        }
+
+        // ==================== LANDSCAPE OVERLAY CHECK ====================
+        function checkOrientationOverlay() {
+            const isPortrait = window.innerHeight > window.innerWidth;
+            if (isGameActive && isPortrait && !dismissRotateOverlay) {
+                rotateOverlay.classList.remove('hidden');
+            } else {
+                rotateOverlay.classList.add('hidden');
+            }
+        }
+
+        // ==================== GAME FLOW ====================
+        function startDeck(deck) {
+            ensureAudio();
+            requestOrientationPermission();
+
+            currentDeck = deck;
+            wordPool = shuffle(deck.words);
+            roundResults = [];
+            score = 0;
+            timeLeft = selectedDuration;
+            dismissRotateOverlay = false;
+
+            countdownDeckName.textContent = `${deck.emoji} ${deck.title}`;
+            showScreen(screenCountdown);
+
+            let count = 3;
+            countdownNumber.textContent = count;
+            playTickSound();
+
+            const cdInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdownNumber.textContent = count;
+                    countdownNumber.classList.remove('animate-pop');
+                    void countdownNumber.offsetWidth;
+                    countdownNumber.classList.add('animate-pop');
+                    playTickSound();
+                } else {
+                    clearInterval(cdInterval);
+                    beginRound();
+                }
+            }, 900);
+        }
+
+        function beginRound() {
+            isGameActive = true;
+            tiltCooldown = false;
+            neutralGamma = null;
+            neutralBeta = null;
+            requiresNeutralReset = false;
+
+            // Attempt automatic landscape lock on supported mobile browsers
+            if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock('landscape').catch(() => {});
+            }
+
+            liveScoreEl.textContent = score;
+            timerPill.textContent = timeLeft;
+            gameCategoryTag.textContent = `${currentDeck.emoji} ${currentDeck.title}`;
+            showScreen(screenGame);
+            checkOrientationOverlay();
+
+            nextWord();
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerPill.textContent = timeLeft;
+                if (timeLeft <= 5 && timeLeft > 0) {
+                    timerPill.classList.add('text-amber-300');
+                    playTickSound();
+                }
+                if (timeLeft <= 0) {
+                    endRound();
+                }
+            }, 1000);
+        }
+
+        function nextWord() {
+            if (wordPool.length === 0) {
+                wordPool = shuffle(currentDeck.words);
+            }
+            currentWord = wordPool.pop();
+            currentWordEl.textContent = currentWord;
+            currentWordEl.classList.remove('hidden');
+            actionFeedback.classList.add('hidden');
+            screenGame.className = 'fixed inset-0 z-30 bg-gradient-to-br from-blue-600 via-indigo-700 to-purple-800 flex flex-col justify-between p-4 sm:p-6 transition-colors duration-200';
+        }
+
+        function triggerAction(type) {
+            if (!isGameActive || tiltCooldown) return;
+            tiltCooldown = true;
+
+            const isCorrect = type === 'correct';
+            roundResults.push({ word: currentWord, correct: isCorrect });
+
+            if (isCorrect) {
+                score++;
+                liveScoreEl.textContent = score;
+                playCorrectSound();
+                screenGame.className = 'fixed inset-0 z-30 bg-emerald-600 flex flex-col justify-between p-4 sm:p-6 transition-colors duration-200';
+                actionFeedback.textContent = 'CORRECT!';
+            } else {
+                playPassSound();
+                screenGame.className = 'fixed inset-0 z-30 bg-rose-600 flex flex-col justify-between p-4 sm:p-6 transition-colors duration-200';
+                actionFeedback.textContent = 'PASS!';
+            }
+
+            currentWordEl.classList.add('hidden');
+            actionFeedback.classList.remove('hidden');
+
+            setTimeout(() => {
+                if (isGameActive) {
+                    nextWord();
+                    tiltCooldown = false;
+                }
+            }, 550);
+        }
+
+        function endRound() {
+            isGameActive = false;
+            clearInterval(timerInterval);
+            rotateOverlay.classList.add('hidden');
+            timerPill.classList.remove('text-amber-300');
+            playFinishSound();
+
+            resultsScoreEl.textContent = score;
+            resultsDeckLabel.textContent = `${currentDeck.emoji} ${currentDeck.title}`;
+            resultsEmoji.textContent = score >= 10 ? '🏆' : score >= 5 ? '🎉' : '😅';
+
+            resultsList.innerHTML = '';
+            if (roundResults.length === 0) {
+                resultsList.innerHTML = '<div class="text-center text-white/50 text-sm py-4">No cards played this round.</div>';
+            } else {
+                roundResults.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = `flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold ${
+                        item.correct ? 'bg-emerald-500/20 text-emerald-200' : 'bg-rose-500/15 text-rose-200 line-through opacity-80'
+                    }`;
+                    row.innerHTML = `<span>${item.word}</span><span>${item.correct ? '✓' : '✕'}</span>`;
+                    resultsList.appendChild(row);
+                });
+            }
+
+            showScreen(screenResults);
+        }
+
+        // ==================== EVENT LISTENERS ====================
+        // Timer selector
+        document.querySelectorAll('.timer-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedDuration = parseInt(btn.dataset.time, 10);
+                document.querySelectorAll('.timer-btn').forEach(b => {
+                    b.className = 'timer-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+                });
+                btn.className = 'timer-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow transition';
+            });
+        });
+
+        // Sound toggle
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = soundEnabled ? 'Sound On' : 'Muted';
+        });
+
+        // Game buttons
+        document.getElementById('btn-correct').addEventListener('click', () => triggerAction('correct'));
+        document.getElementById('btn-pass').addEventListener('click', () => triggerAction('pass'));
+        document.getElementById('btn-quit').addEventListener('click', () => {
+            isGameActive = false;
+            clearInterval(timerInterval);
+            rotateOverlay.classList.add('hidden');
+            showScreen(screenHome);
+        });
+
+        // Keyboard fallback (ArrowDown = Correct, ArrowUp = Pass)
+        window.addEventListener('keydown', (e) => {
+            if (!isGameActive) return;
+            if (e.key === 'ArrowDown' || e.key === ' ') {
+                e.preventDefault();
+                triggerAction('correct');
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                triggerAction('pass');
+            }
+        });
+
+        // Results buttons
+        document.getElementById('btn-play-again').addEventListener('click', () => {
+            if (currentDeck) startDeck(currentDeck);
+        });
+        document.getElementById('btn-home').addEventListener('click', () => showScreen(screenHome));
+
+        // Modals
+        document.getElementById('btn-howto').addEventListener('click', () => modalHowto.classList.remove('hidden'));
+        document.getElementById('btn-close-howto').addEventListener('click', () => modalHowto.classList.add('hidden'));
+        document.getElementById('btn-got-it').addEventListener('click', () => modalHowto.classList.add('hidden'));
+
+        document.getElementById('btn-install-info').addEventListener('click', () => modalInstall.classList.remove('hidden'));
+        document.getElementById('btn-close-install').addEventListener('click', () => modalInstall.classList.add('hidden'));
+        document.getElementById('btn-close-install-bottom').addEventListener('click', () => modalInstall.classList.add('hidden'));
+
+        // Orientation listeners
+        window.addEventListener('resize', checkOrientationOverlay);
+        window.addEventListener('orientationchange', () => setTimeout(checkOrientationOverlay, 150));
+        document.getElementById('btn-dismiss-rotate').addEventListener('click', () => {
+            dismissRotateOverlay = true;
+            rotateOverlay.classList.add('hidden');
+        });
+
+        // Init
+        renderDecks();
+    </script>
+</body>
+</html>
